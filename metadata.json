@@ -1,0 +1,6 @@
+{
+  "name": "Radar Cruzmaltino",
+  "description": "Portal de notícias em tempo real, apurações do mercado da bola e bastidores do Club de Regatas Vasco da Gama.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

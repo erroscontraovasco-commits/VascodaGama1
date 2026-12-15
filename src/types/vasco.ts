@@ -1,0 +1,79 @@
+export type VeracidadeStatus = 'Oficial' | 'Apuração' | 'Especulação';
+
+export type CategoriaNoticia =
+  | 'Todas'
+  | 'Mercado da Bola'
+  | 'Futebol Profissional'
+  | 'Bastidores & SAF'
+  | 'São Januário'
+  | 'Base'
+  | 'Feminino'
+  | 'Vídeos';
+
+export type TipoMidia = 'Artigo' | 'Vídeo';
+
+export interface Noticia {
+  id: string;
+  titulo: string;
+  resumo: string;
+  conteudoCompleto: string[];
+  categoria: Exclude<CategoriaNoticia, 'Todas'>;
+  status: VeracidadeStatus;
+  tipoMidia: TipoMidia;
+  fonte: string;
+  urlFonte: string;
+  publicadoEm: string;
+  tempoRelativo: string;
+  destaqueHero?: 'principal' | 'secundaria-1' | 'secundaria-2';
+  imagemUrl?: string;
+  visualFallback?: 'estadio' | 'mercado' | 'base' | 'feminino' | 'saf' | 'video';
+  autor?: string;
+  duracaoVideo?: string;
+  tags: string[];
+}
+
+export type MercadoStatus =
+  | 'Fechados'
+  | 'Em Negociação'
+  | 'Sondagens'
+  | 'Saídas';
+
+export interface ItemMercado {
+  id: string;
+  jogador: string;
+  posicao: string;
+  idade: number;
+  status: MercadoStatus;
+  resumo: string;
+  clubeRelacionado: string;
+  atualizadoEm: string;
+}
+
+export interface ProximoJogo {
+  id: string;
+  competicao: string;
+  rodada: string;
+  mandante: string;
+  visitante: string;
+  vascoMandante: boolean;
+  dataFormatada: string;
+  horario: string;
+  estadio: string;
+  transmissao: string;
+}
+
+export interface VideoSetorista {
+  id: string;
+  titulo: string;
+  canal: string;
+  duracao: string;
+  publicadoHa: string;
+  url: string;
+  resumo: string;
+}
+
+export interface FiltrosNoticiasParams {
+  categoria?: CategoriaNoticia;
+  busca?: string;
+  apenasOficial?: boolean;
+}
