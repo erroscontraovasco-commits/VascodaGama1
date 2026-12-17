@@ -7,14 +7,12 @@ interface HeroGridProps {
   principal?: Noticia;
   secundaria1?: Noticia;
   secundaria2?: Noticia;
-  onSelectNoticia: (noticia: Noticia) => void;
 }
 
 export function HeroGrid({
   principal,
   secundaria1,
   secundaria2,
-  onSelectNoticia,
 }: HeroGridProps) {
   if (!principal && !secundaria1 && !secundaria2) {
     return null;
@@ -25,17 +23,11 @@ export function HeroGrid({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         {/* Manchete Principal à Esquerda */}
         {principal && (
-          <article
-            onClick={() => onSelectNoticia(principal)}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                onSelectNoticia(principal);
-              }
-            }}
-            className="lg:col-span-7 group relative flex flex-col justify-end min-h-[380px] sm:min-h-[440px] lg:min-h-[460px] rounded-xl overflow-hidden bg-[#121215] border border-[#27272A] hover:border-[#3F3F46] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626]"
+          <a
+            href={principal.urlFonte}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="lg:col-span-7 group relative flex flex-col justify-end min-h-[380px] sm:min-h-[440px] lg:min-h-[460px] rounded-xl overflow-hidden bg-[#121215] border border-[#27272A] hover:border-[#3F3F46] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626]"
           >
             {/* Imagem ou Fallback Temático de Estádio */}
             <div className="absolute inset-0 bg-gradient-to-br from-[#18181B] via-[#09090B] to-[#1C1214]">
@@ -90,28 +82,22 @@ export function HeroGrid({
 
               <div className="pt-1 flex items-center gap-4">
                 <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#EAB308] group-hover:underline">
-                  Ler matéria completa
+                  Ler na fonte
                   <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
                 </span>
               </div>
             </div>
-          </article>
+          </a>
         )}
 
         {/* 2 Manchetes Secundárias Empilhadas à Direita */}
         <div className="lg:col-span-5 flex flex-col gap-5 justify-between">
           {secundaria1 && (
-            <article
-              onClick={() => onSelectNoticia(secundaria1)}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  onSelectNoticia(secundaria1);
-                }
-              }}
-              className="flex-1 group relative flex flex-col justify-between p-5 sm:p-6 rounded-xl bg-[#121215] border border-[#27272A] hover:border-[#3F3F46] overflow-hidden transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626]"
+            <a
+              href={secundaria1.urlFonte}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex-1 group relative flex flex-col justify-between p-5 sm:p-6 rounded-xl bg-[#121215] border border-[#27272A] hover:border-[#3F3F46] overflow-hidden transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626]"
             >
               {/* Subtle geometric pitch/radar pattern on right */}
               <div
@@ -149,25 +135,19 @@ export function HeroGrid({
               <div className="relative z-10 pt-3 mt-3 border-t border-[#27272A]/80 flex items-center justify-between text-xs">
                 <span className="font-semibold text-[#D4D4D8]">{secundaria1.fonte}</span>
                 <span className="inline-flex items-center gap-1 text-[#A1A1AA] group-hover:text-[#FAFAFA]">
-                  Abrir apuração
+                  Ler na fonte
                   <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
                 </span>
               </div>
-            </article>
+            </a>
           )}
 
           {secundaria2 && (
-            <article
-              onClick={() => onSelectNoticia(secundaria2)}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  onSelectNoticia(secundaria2);
-                }
-              }}
-              className="flex-1 group relative flex flex-col justify-end min-h-[200px] p-5 sm:p-6 rounded-xl bg-[#121215] border border-[#27272A] hover:border-[#3F3F46] overflow-hidden transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626]"
+            <a
+              href={secundaria2.urlFonte}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex-1 group relative flex flex-col justify-end min-h-[200px] p-5 sm:p-6 rounded-xl bg-[#121215] border border-[#27272A] hover:border-[#3F3F46] overflow-hidden transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626]"
             >
               {secundaria2.imagemUrl && (
                 <div className="absolute inset-0">
@@ -205,7 +185,7 @@ export function HeroGrid({
                   {secundaria2.resumo}
                 </p>
               </div>
-            </article>
+            </a>
           )}
         </div>
       </div>

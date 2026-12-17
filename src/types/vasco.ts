@@ -86,8 +86,19 @@ export interface VideoSetorista {
   resumo: string;
 }
 
+export type FiltroStatus = 'Todos' | VeracidadeStatus;
+export type FiltroTipoMidia = 'Todos' | TipoMidia;
+
 export interface FiltrosNoticiasParams {
   categoria?: CategoriaNoticia;
+  status?: FiltroStatus;
+  tipoMidia?: FiltroTipoMidia;
   busca?: string;
   apenasOficial?: boolean;
+}
+
+export interface FetchNoticiasResult {
+  noticias: Noticia[];
+  erro?: string;
+  configuracaoPendente?: boolean;
 }

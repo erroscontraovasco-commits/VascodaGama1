@@ -1,17 +1,20 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
-const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim();
-const supabaseAnonKey = (
+export const DEFAULT_SUPABASE_URL = 'https://czjkkxsejmdmdlfhbvul.supabase.co';
+
+const envUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim();
+const envAnonKey = (
   import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
 )?.trim();
 
-const isConfigured =
-  Boolean(supabaseUrl) &&
-  Boolean(supabaseAnonKey) &&
-  supabaseUrl!.startsWith('http');
+export const SUPABASE_URL =
+  envUrl && envUrl.startsWith('http') ? envUrl : DEFAULT_SUPABASE_URL;
 
-export const supabase: SupabaseClient | null = isConfigured
-  ? createClient(supabaseUrl!, supabaseAnonKey!)
+const hasValidAnonKey =
+  Boolean(envAnonKey) && envAnonKey !== 'SUA_PUBLISHABLE_KEY';
+
+export const supabase: SupabaseClient | null = hasValidAnonKey
+  ? createClient(SUPABASE_URL, envAnonKey!)
   : null;
 
 export const isSupabaseConfigured = (): boolean => supabase !== null;

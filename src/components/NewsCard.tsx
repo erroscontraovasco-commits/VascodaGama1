@@ -5,22 +5,21 @@ import { VeracidadeStamp } from './CruzDeMaltaIcon';
 
 interface NewsCardProps {
   noticia: Noticia;
-  onSelectNoticia: (noticia: Noticia) => void;
 }
 
-export function NewsCard({ noticia, onSelectNoticia }: NewsCardProps) {
+export function NewsCard({ noticia }: NewsCardProps) {
   const [copiado, setCopiado] = useState(false);
 
   const handleShareWhatsApp = async (e: React.MouseEvent) => {
+    e.preventDefault();
     e.stopPropagation();
-    const textoFormatado = `*${noticia.titulo}*\n\n${noticia.resumo}\n\nFonte: ${noticia.fonte} (${noticia.status}) · via RADAR CRUZMALTINO`;
+    const textoFormatado = `*${noticia.titulo}*\n\n${noticia.resumo}\n\nFonte: ${noticia.fonte} (${noticia.status}) · ${noticia.urlFonte}`;
 
     try {
       await navigator.clipboard.writeText(textoFormatado);
       setCopiado(true);
       window.setTimeout(() => setCopiado(false), 2400);
     } catch {
-      // Fallback para navegadores sem permissão de clipboard
       const textarea = document.createElement('textarea');
       textarea.value = textoFormatado;
       textarea.style.position = 'fixed';
@@ -58,21 +57,21 @@ export function NewsCard({ noticia, onSelectNoticia }: NewsCardProps) {
         </span>
       </div>
 
-      {/* Título limpo e clicável */}
-      <h3 className="mb-2">
-        <button
-          type="button"
-          onClick={() => onSelectNoticia(noticia)}
-          className="text-left font-display text-xl sm:text-[23px] font-bold text-[#FAFAFA] hover:text-[#EAB308] leading-[1.18] tracking-tight transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626] rounded"
-        >
+      {/* Área principal clicável abrindo url_fonte em nova aba */}
+      <a
+        href={noticia.urlFonte}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="block group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626] rounded"
+      >
+        <h3 className="mb-2 font-display text-xl sm:text-[23px] font-bold text-[#FAFAFA] group-hover:text-[#EAB308] leading-[1.18] tracking-tight transition-colors">
           {noticia.titulo}
-        </button>
-      </h3>
+        </h3>
 
-      {/* Resumo objetivo */}
-      <p className="text-sm sm:text-[15px] text-[#A1A1AA] leading-relaxed mb-4">
-        {noticia.resumo}
-      </p>
+        <p className="text-sm sm:text-[15px] text-[#A1A1AA] leading-relaxed mb-4">
+          {noticia.resumo}
+        </p>
+      </a>
 
       {/* Rodapé com fonte, horário e ações */}
       <div className="pt-3.5 border-t border-[#27272A]/80 flex flex-wrap items-center justify-between gap-3">

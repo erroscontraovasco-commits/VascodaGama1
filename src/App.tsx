@@ -1,57 +1,77 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { FilterX, Newspaper, ShieldCheck } from 'lucide-react';
+import {
+  AlertCircle,
+  FilterX,
+  Loader2,
+  Newspaper,
+  RefreshCw,
+  ShieldCheck,
+} from 'lucide-react';
 import { CATEGORIAS, CategoryFilterBar } from './components/CategoryFilterBar';
 import { CruzDeMaltaIcon } from './components/CruzDeMaltaIcon';
 import { Header } from './components/Header';
 import { HeroGrid } from './components/HeroGrid';
 import { MercadoWidget } from './components/MercadoWidget';
 import { NewsCard } from './components/NewsCard';
-import { NoticiaModal } from './components/NoticiaModal';
 import { ProximoJogoWidget } from './components/ProximoJogoWidget';
 import { VideosSetoristasWidget } from './components/VideosSetoristasWidget';
 import {
+  extrairVideosDasNoticias,
   fetchMercadoBola,
   fetchNoticias,
   fetchProximoJogo,
-  fetchVideosSetoristas,
   filtrarNoticiasLocalmente,
 } from './services/noticiasService';
 import {
   CategoriaNoticia,
+  FiltroStatus,
+  FiltroTipoMidia,
   ItemMercado,
   Noticia,
   ProximoJogo,
-  VideoSetorista,
 } from './types/vasco';
+
+const OPCOES_STATUS: FiltroStatus[] = ['Todos', 'Oficial', 'Apuração', 'Especulação'];
+const OPCOES_MIDIA: { label: string; value: FiltroTipoMidia }[] = [
+  { label: 'Todos os formatos', value: 'Todos' },
+  { label: 'Artigos', value: 'Artigo' },
+  { label: 'Vídeos', value: 'Vídeo' },
+];
 
 export default function App() {
   const [todasNoticias, setTodasNoticias] = useState<Noticia[]>([]);
   const [mercado, setMercado] = useState<ItemMercado[]>([]);
   const [proximoJogo, setProximoJogo] = useState<ProximoJogo | null>(null);
-  const [videos, setVideos] = useState<VideoSetorista[]>([]);
 
   const [categoriaAtiva, setCategoriaAtiva] = useState<CategoriaNoticia>('Todas');
+  const [statusFiltro, setStatusFiltro] = useState<FiltroStatus>('Todos');
+  const [tipoMidiaFiltro, setTipoMidiaFiltro] = useState<FiltroTipoMidia>('Todos');
   const [busca, setBusca] = useState('');
   const [apenasOficial, setApenasOficial] = useState(false);
 
   const [carregando, setCarregando] = useState(true);
   const [atualizando, setAtualizando] = useState(false);
-  const [minutosAtualizado, setMinutosAtualizado] = useState(2);
-  const [noticiaSelecionada, setNoticiaSelecionada] = useState<Noticia | null>(null);
+  const [erroCarga, setErroCarga] = useState<string | null>(null);
+  const [configuracaoPendente, setConfiguracaoPendente] = useState(false);
+  const [minutosAtualizado, setMinutosAtualizado] = useState(0);
 
   const carregarDadosIniciais = useCallback(async () => {
     setCarregando(true);
+    setErroCarga(null);
+    setConfiguracaoPendente(false);
     try {
-      const [noticias, itensMercado, jogo, listaVideos] = await Promise.all([
+      const [resultadoNoticias, itensMercado, jogo] = await Promise.all([
         fetchNoticias(),
         fetchMercadoBola(),
         fetchProximoJogo(),
-        fetchVideosSetoristas(),
       ]);
-      setTodasNoticias(noticias);
+
+      setTodasNoticias(resultadoNoticias.noticias);
+      setErroCarga(resultadoNoticias.erro ?? null);
+      setConfiguracaoPendente(Boolean(resultadoNoticias.configuracaoPendente));
       setMercado(itensMercado);
       setProximoJogo(jogo);
-      setVideos(listaVideos);
+      setMinutosAtualizado(0);
     } finally {
       setCarregando(false);
     }
@@ -61,44 +81,52 @@ export default function App() {
     carregarDadosIniciais();
   }, [carregarDadosIniciais]);
 
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setMinutosAtualizado((prev) => prev + 1);
+    }, 60000);
+    return () => window.clearInterval(timer);
+  }, []);
+
   const noticiasFiltradas = useMemo(
     () =>
       filtrarNoticiasLocalmente(todasNoticias, {
         categoria: categoriaAtiva,
+        status: statusFiltro,
+        tipoMidia: tipoMidiaFiltro,
         busca,
         apenasOficial,
       }),
-    [todasNoticias, categoriaAtiva, busca, apenasOficial]
+    [todasNoticias, categoriaAtiva, statusFiltro, tipoMidiaFiltro, busca, apenasOficial]
+  );
+
+  const videos = useMemo(
+    () => extrairVideosDasNoticias(todasNoticias),
+    [todasNoticias]
   );
 
   const handleRefresh = async () => {
     setAtualizando(true);
+    setErroCarga(null);
+    setConfiguracaoPendente(false);
     try {
-      const atualizadas = await fetchNoticias();
-      setTodasNoticias(atualizadas);
+      const resultado = await fetchNoticias();
+      setTodasNoticias(resultado.noticias);
+      setErroCarga(resultado.erro ?? null);
+      setConfiguracaoPendente(Boolean(resultado.configuracaoPendente));
       setMinutosAtualizado(0);
     } finally {
       window.setTimeout(() => setAtualizando(false), 350);
     }
   };
 
-  // Calcula contadores das categorias respeitando Modo Só Oficial e Busca atual
+  // Calcula contadores das categorias respeitando filtros de status, mídia e busca
   const contadoresCategoria = useMemo(() => {
-    const base = todasNoticias.filter((item) => {
-      if (apenasOficial && item.status === 'Especulação') {
-        return false;
-      }
-      if (busca.trim().length > 0) {
-        const termo = busca.trim().toLowerCase();
-        return (
-          item.titulo.toLowerCase().includes(termo) ||
-          item.resumo.toLowerCase().includes(termo) ||
-          item.fonte.toLowerCase().includes(termo) ||
-          item.categoria.toLowerCase().includes(termo) ||
-          item.tags.some((t) => t.toLowerCase().includes(termo))
-        );
-      }
-      return true;
+    const base = filtrarNoticiasLocalmente(todasNoticias, {
+      status: statusFiltro,
+      tipoMidia: tipoMidiaFiltro,
+      busca,
+      apenasOficial,
     });
 
     const mapa = {} as Record<CategoriaNoticia, number>;
@@ -114,10 +142,16 @@ export default function App() {
       }
     }
     return mapa;
-  }, [todasNoticias, apenasOficial, busca]);
+  }, [todasNoticias, statusFiltro, tipoMidiaFiltro, busca, apenasOficial]);
 
-  const exibirHero =
-    categoriaAtiva === 'Todas' && busca.trim().length === 0 && !carregando;
+  const temFiltrosAtivos =
+    apenasOficial ||
+    categoriaAtiva !== 'Todas' ||
+    statusFiltro !== 'Todos' ||
+    tipoMidiaFiltro !== 'Todos' ||
+    busca.trim().length > 0;
+
+  const exibirHero = !temFiltrosAtivos && !carregando && noticiasFiltradas.length > 0;
 
   const heroPrincipal = useMemo(
     () => noticiasFiltradas.find((n) => n.destaqueHero === 'principal'),
@@ -144,6 +178,8 @@ export default function App() {
 
   const handleLimparFiltros = () => {
     setCategoriaAtiva('Todas');
+    setStatusFiltro('Todos');
+    setTipoMidiaFiltro('Todos');
     setBusca('');
     setApenasOficial(false);
   };
@@ -173,51 +209,110 @@ export default function App() {
       />
 
       <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-        {/* Faixa de aviso quando Modo Só Oficial ou busca estiver ativa */}
-        {(apenasOficial || busca.trim().length > 0 || categoriaAtiva !== 'Todas') && (
-          <div className="mb-6 px-4 py-3 rounded-lg bg-[#121215] border border-[#27272A] flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm text-[#D4D4D8]">
-              {apenasOficial && (
-                <span className="inline-flex items-center gap-1.5 text-emerald-400 font-medium">
-                  <ShieldCheck className="w-4 h-4" aria-hidden="true" />
-                  Modo Só Oficial ativo (especulações ocultas)
-                </span>
-              )}
-              {apenasOficial &&
-                (busca.trim().length > 0 || categoriaAtiva !== 'Todas') && (
-                  <span className="text-[#52525B]" aria-hidden="true">
-                    ·
-                  </span>
-                )}
-              {categoriaAtiva !== 'Todas' && (
-                <span>
-                  Categoria: <strong className="text-[#FAFAFA]">{categoriaAtiva}</strong>
-                </span>
-              )}
-              {busca.trim().length > 0 && (
-                <span>
-                  Busca: <strong className="text-[#EAB308]">"{busca.trim()}"</strong>
-                </span>
-              )}
-              <span className="text-[#52525B]" aria-hidden="true">
-                ·
-              </span>
-              <span className="font-mono text-xs text-[#A1A1AA] tabular-nums">
-                {noticiasFiltradas.length}{' '}
-                {noticiasFiltradas.length === 1 ? 'resultado' : 'resultados'}
-              </span>
+        {/* Alerta de configuração pendente ou erro do Supabase */}
+        {!carregando && erroCarga && (
+          <div
+            role="alert"
+            className="mb-6 px-4 py-4 rounded-xl bg-[#121215] border border-[#DC2626]/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          >
+            <div className="flex items-start gap-3">
+              <AlertCircle
+                className="w-5 h-5 text-[#DC2626] shrink-0 mt-0.5"
+                aria-hidden="true"
+              />
+              <div>
+                <p className="text-sm font-semibold text-[#FAFAFA]">
+                  {configuracaoPendente
+                    ? 'Conexão com Supabase aguardando chave pública'
+                    : 'Erro ao carregar notícias do banco de dados'}
+                </p>
+                <p className="text-xs sm:text-sm text-[#A1A1AA] mt-0.5">{erroCarga}</p>
+              </div>
             </div>
-
             <button
               type="button"
-              onClick={handleLimparFiltros}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#A1A1AA] hover:text-[#FAFAFA] transition-colors cursor-pointer"
+              onClick={handleRefresh}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-semibold bg-[#DC2626] hover:bg-[#B91C1C] text-white transition-colors shrink-0 cursor-pointer self-start sm:self-center"
             >
-              <FilterX className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Limpar filtros</span>
+              <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Tentar novamente</span>
             </button>
           </div>
         )}
+
+        {/* Barra compacta de filtros por Status e Tipo de Mídia */}
+        <div className="mb-6 px-4 py-3 rounded-xl bg-[#121215] border border-[#27272A] flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-4">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="text-[11px] font-mono uppercase tracking-wider text-[#71717A] mr-1">
+                Status:
+              </span>
+              {OPCOES_STATUS.map((st) => {
+                const ativo = statusFiltro === st;
+                return (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => setStatusFiltro(st)}
+                    aria-pressed={ativo}
+                    className={`px-2.5 py-1 rounded text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      ativo
+                        ? 'bg-[#DC2626] text-white font-semibold'
+                        : 'bg-[#18181B] text-[#A1A1AA] hover:text-[#FAFAFA]'
+                    }`}
+                  >
+                    {st}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="hidden sm:block h-4 w-px bg-[#27272A]" aria-hidden="true" />
+
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="text-[11px] font-mono uppercase tracking-wider text-[#71717A] mr-1">
+                Mídia:
+              </span>
+              {OPCOES_MIDIA.map((opt) => {
+                const ativo = tipoMidiaFiltro === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => setTipoMidiaFiltro(opt.value)}
+                    aria-pressed={ativo}
+                    className={`px-2.5 py-1 rounded text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      ativo
+                        ? 'bg-[#EAB308] text-[#09090B] font-semibold'
+                        : 'bg-[#18181B] text-[#A1A1AA] hover:text-[#FAFAFA]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {temFiltrosAtivos && (
+            <div className="flex items-center gap-3 ml-auto">
+              {apenasOficial && (
+                <span className="inline-flex items-center gap-1 text-xs text-emerald-400 font-medium">
+                  <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                  Só Oficial
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={handleLimparFiltros}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#A1A1AA] hover:text-[#FAFAFA] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <FilterX className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Limpar filtros</span>
+              </button>
+            </div>
+          )}
+        </div>
 
         {/* Bloco de Destaque (Hero Grid) */}
         {exibirHero && (
@@ -225,7 +320,6 @@ export default function App() {
             principal={heroPrincipal}
             secundaria1={heroSecundaria1}
             secundaria2={heroSecundaria2}
-            onSelectNoticia={setNoticiaSelecionada}
           />
         )}
 
@@ -239,17 +333,27 @@ export default function App() {
                 <h2 className="font-display text-xl sm:text-2xl font-bold tracking-wide uppercase text-[#FAFAFA]">
                   {exibirHero
                     ? 'Feed de Notícias em Tempo Real'
-                    : `${categoriaAtiva === 'Todas' ? 'Resultados' : categoriaAtiva}`}
+                    : `${categoriaAtiva === 'Todas' ? 'Notícias Filtradas' : categoriaAtiva}`}
                 </h2>
               </div>
               <span className="font-mono text-xs text-[#A1A1AA] tabular-nums">
-                {feedNoticias.length}{' '}
-                {feedNoticias.length === 1 ? 'publicação' : 'publicações'}
+                {carregando
+                  ? 'Carregando...'
+                  : `${feedNoticias.length} ${
+                      feedNoticias.length === 1 ? 'publicação' : 'publicações'
+                    }`}
               </span>
             </div>
 
             {carregando ? (
-              <div className="space-y-4" aria-busy="true">
+              <div className="space-y-4" aria-busy="true" aria-live="polite">
+                <div className="flex items-center gap-2.5 text-sm text-[#A1A1AA] py-2">
+                  <Loader2
+                    className="w-4 h-4 text-[#DC2626] animate-spin"
+                    aria-hidden="true"
+                  />
+                  <span>Buscando notícias atualizadas no banco de dados...</span>
+                </div>
                 {[1, 2, 3, 4].map((item) => (
                   <div
                     key={item}
@@ -260,29 +364,39 @@ export default function App() {
             ) : feedNoticias.length === 0 ? (
               <div className="rounded-xl bg-[#121215] border border-[#27272A] p-8 sm:p-10 text-center">
                 <p className="font-display text-xl font-bold text-[#FAFAFA] mb-2">
-                  Nenhuma notícia encontrada para os filtros selecionados
+                  {todasNoticias.length === 0
+                    ? 'Nenhuma notícia encontrada no momento'
+                    : 'Ainda não há notícias para os filtros selecionados'}
                 </p>
                 <p className="text-sm text-[#A1A1AA] max-w-md mx-auto mb-5">
-                  Tente buscar por outro jogador ou assunto, ou desative o Modo Só
-                  Oficial para visualizar também as especulações do mercado.
+                  {todasNoticias.length === 0
+                    ? 'Assim que o coletor automático salvar novas matérias na tabela "noticias" do Supabase, elas aparecerão aqui ordenadas das mais recentes para as mais antigas.'
+                    : 'Experimente selecionar outra categoria, status ou formato de mídia, ou restaure todos os filtros para visualizar todas as publicações.'}
                 </p>
-                <button
-                  type="button"
-                  onClick={handleLimparFiltros}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-md text-xs font-semibold bg-[#DC2626] hover:bg-[#B91C1C] text-white transition-colors cursor-pointer"
-                >
-                  <FilterX className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Restaurar todas as notícias</span>
-                </button>
+                {temFiltrosAtivos ? (
+                  <button
+                    type="button"
+                    onClick={handleLimparFiltros}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-md text-xs font-semibold bg-[#DC2626] hover:bg-[#B91C1C] text-white transition-colors cursor-pointer"
+                  >
+                    <FilterX className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Limpar todos os filtros</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleRefresh}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-md text-xs font-semibold bg-[#18181B] border border-[#27272A] hover:border-[#DC2626] text-[#FAFAFA] transition-colors cursor-pointer"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Atualizar feed</span>
+                  </button>
+                )}
               </div>
             ) : (
               <div className="space-y-4">
                 {feedNoticias.map((noticia) => (
-                  <NewsCard
-                    key={noticia.id}
-                    noticia={noticia}
-                    onSelectNoticia={setNoticiaSelecionada}
-                  />
+                  <NewsCard key={noticia.id} noticia={noticia} />
                 ))}
               </div>
             )}
@@ -292,7 +406,7 @@ export default function App() {
           <aside className="lg:col-span-4 space-y-6 lg:sticky lg:top-20">
             <MercadoWidget itens={mercado} onFiltrarJogador={handleFiltrarJogador} />
             <ProximoJogoWidget jogo={proximoJogo} />
-            <VideosSetoristasWidget videos={videos} />
+            <VideosSetoristasWidget videos={videos} carregando={carregando} />
           </aside>
         </div>
       </main>
@@ -312,11 +426,6 @@ export default function App() {
           </p>
         </div>
       </footer>
-
-      <NoticiaModal
-        noticia={noticiaSelecionada}
-        onClose={() => setNoticiaSelecionada(null)}
-      />
     </div>
   );
 }
