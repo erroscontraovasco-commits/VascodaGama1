@@ -1,4 +1,3 @@
-import React from 'react';
 import { ExternalLink, Play } from 'lucide-react';
 import { VideoSetorista } from '../types/vasco';
 

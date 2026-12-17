@@ -1,4 +1,3 @@
-import React from 'react';
 import { CategoriaNoticia } from '../types/vasco';
 
 export const CATEGORIAS: CategoriaNoticia[] = [

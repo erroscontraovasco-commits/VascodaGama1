@@ -14,7 +14,21 @@ const hasValidAnonKey =
   Boolean(envAnonKey) && envAnonKey !== 'SUA_PUBLISHABLE_KEY';
 
 export const supabase: SupabaseClient | null = hasValidAnonKey
-  ? createClient(SUPABASE_URL, envAnonKey!)
+  ? createClient(SUPABASE_URL, envAnonKey!, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
+      },
+      db: {
+        schema: 'public',
+      },
+      global: {
+        headers: {
+          'x-application-name': 'radar-cruzmaltino',
+        },
+      },
+    })
   : null;
 
 export const isSupabaseConfigured = (): boolean => supabase !== null;

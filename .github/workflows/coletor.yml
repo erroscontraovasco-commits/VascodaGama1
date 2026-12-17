@@ -16,22 +16,37 @@ jobs:
   coletar:
     name: Coletar, Classificar e Salvar Notícias
     runs-on: ubuntu-latest
+    timeout-minutes: 5
 
     steps:
       - name: Baixar repositório
         uses: actions/checkout@v4
 
-      - name: Configurar Node.js 22
+      - name: Validar segredos obrigatórios
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          if [ -z "$GEMINI_API_KEY" ] || [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "Erro: GEMINI_API_KEY, SUPABASE_URL ou SUPABASE_SERVICE_ROLE_KEY ausente nos Secrets."
+            exit 1
+          fi
+
+      - name: Configurar Node.js 22 com cache npm
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: 'npm'
 
-      - name: Instalar dependências
-        run: npm install --no-audit --no-fund
+      - name: Instalar dependências (npm ci)
+        run: npm ci
 
       - name: Executar coletor de notícias do Vasco
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
+          GEMINI_MODEL_FALLBACK: ${{ vars.GEMINI_MODEL_FALLBACK || 'gemini-3.8-flash' }}
         run: node coletor-vasco.js
