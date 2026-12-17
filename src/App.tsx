@@ -10,11 +10,11 @@ import { NoticiaModal } from './components/NoticiaModal';
 import { ProximoJogoWidget } from './components/ProximoJogoWidget';
 import { VideosSetoristasWidget } from './components/VideosSetoristasWidget';
 import {
-  fetchAllNoticiasRaw,
   fetchMercadoBola,
   fetchNoticias,
   fetchProximoJogo,
   fetchVideosSetoristas,
+  filtrarNoticiasLocalmente,
 } from './services/noticiasService';
 import {
   CategoriaNoticia,
@@ -26,7 +26,6 @@ import {
 
 export default function App() {
   const [todasNoticias, setTodasNoticias] = useState<Noticia[]>([]);
-  const [noticiasFiltradas, setNoticiasFiltradas] = useState<Noticia[]>([]);
   const [mercado, setMercado] = useState<ItemMercado[]>([]);
   const [proximoJogo, setProximoJogo] = useState<ProximoJogo | null>(null);
   const [videos, setVideos] = useState<VideoSetorista[]>([]);
@@ -43,14 +42,13 @@ export default function App() {
   const carregarDadosIniciais = useCallback(async () => {
     setCarregando(true);
     try {
-      const [rawNoticias, itensMercado, jogo, listaVideos] = await Promise.all([
-        fetchAllNoticiasRaw(),
+      const [noticias, itensMercado, jogo, listaVideos] = await Promise.all([
+        fetchNoticias(),
         fetchMercadoBola(),
         fetchProximoJogo(),
         fetchVideosSetoristas(),
       ]);
-      setTodasNoticias(rawNoticias);
-      setNoticiasFiltradas(rawNoticias);
+      setTodasNoticias(noticias);
       setMercado(itensMercado);
       setProximoJogo(jogo);
       setVideos(listaVideos);
@@ -63,35 +61,25 @@ export default function App() {
     carregarDadosIniciais();
   }, [carregarDadosIniciais]);
 
-  // Atualiza o feed via camada de serviço isolada sempre que filtros mudam
-  useEffect(() => {
-    let ativo = true;
-    const aplicarFiltros = async () => {
-      const resultado = await fetchNoticias({
+  const noticiasFiltradas = useMemo(
+    () =>
+      filtrarNoticiasLocalmente(todasNoticias, {
         categoria: categoriaAtiva,
         busca,
         apenasOficial,
-      });
-      if (ativo) {
-        setNoticiasFiltradas(resultado);
-      }
-    };
-    aplicarFiltros();
-    return () => {
-      ativo = false;
-    };
-  }, [categoriaAtiva, busca, apenasOficial]);
+      }),
+    [todasNoticias, categoriaAtiva, busca, apenasOficial]
+  );
 
   const handleRefresh = async () => {
     setAtualizando(true);
-    const resultado = await fetchNoticias({
-      categoria: categoriaAtiva,
-      busca,
-      apenasOficial,
-    });
-    setNoticiasFiltradas(resultado);
-    setMinutosAtualizado(0);
-    window.setTimeout(() => setAtualizando(false), 350);
+    try {
+      const atualizadas = await fetchNoticias();
+      setTodasNoticias(atualizadas);
+      setMinutosAtualizado(0);
+    } finally {
+      window.setTimeout(() => setAtualizando(false), 350);
+    }
   };
 
   // Calcula contadores das categorias respeitando Modo Só Oficial e Busca atual

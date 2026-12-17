@@ -1,10 +1,20 @@
+import { supabase } from '../lib/supabaseClient';
 import {
+  CategoriaNoticia,
   FiltrosNoticiasParams,
   ItemMercado,
   Noticia,
+  NoticiaSupabaseRow,
   ProximoJogo,
+  TipoMidia,
+  VeracidadeStatus,
   VideoSetorista,
 } from '../types/vasco';
+
+const HERO_PRINCIPAL_FALLBACK_IMG =
+  '/src/assets/images/secondary_mercado_treino_1797371836705.jpg';
+const HERO_SECUNDARIA_FALLBACK_IMG =
+  '/src/assets/images/secondary_base_trofeu_1797371837422.jpg';
 
 const NOTICIAS_MOCK: Noticia[] = [
   {
@@ -26,9 +36,10 @@ const NOTICIAS_MOCK: Noticia[] = [
     publicadoEm: '2026-12-15T13:38:00-03:00',
     tempoRelativo: 'há 18 min',
     destaqueHero: 'principal',
-    imagemUrl: '/src/assets/images/secondary_mercado_treino_1797371836705.jpg',
+    imagemUrl: HERO_PRINCIPAL_FALLBACK_IMG,
     visualFallback: 'estadio',
     autor: 'Redação Cruzmaltina',
+    relevancia: 100,
     tags: ['Pré-temporada', 'CT Moacyr Barbosa', 'Base', '2027'],
   },
   {
@@ -52,6 +63,7 @@ const NOTICIAS_MOCK: Noticia[] = [
     destaqueHero: 'secundaria-1',
     visualFallback: 'mercado',
     autor: 'Setorista Mercado',
+    relevancia: 95,
     tags: ['Cuiabano', 'Mercado da Bola', 'Lateral-esquerdo', '2027'],
   },
   {
@@ -73,9 +85,10 @@ const NOTICIAS_MOCK: Noticia[] = [
     publicadoEm: '2026-12-15T12:40:00-03:00',
     tempoRelativo: 'há 1 h',
     destaqueHero: 'secundaria-2',
-    imagemUrl: '/src/assets/images/secondary_base_trofeu_1797371837422.jpg',
+    imagemUrl: HERO_SECUNDARIA_FALLBACK_IMG,
     visualFallback: 'base',
     autor: 'Assessoria CRVG',
+    relevancia: 92,
     tags: ['Sub-20', 'Andrey Fernandes', 'Base', 'Título'],
   },
   {
@@ -97,6 +110,7 @@ const NOTICIAS_MOCK: Noticia[] = [
     publicadoEm: '2026-12-15T12:05:00-03:00',
     tempoRelativo: 'há 1 h 50 min',
     visualFallback: 'estadio',
+    relevancia: 88,
     tags: ['São Januário', 'Gramado', 'Infraestrutura'],
   },
   {
@@ -118,6 +132,7 @@ const NOTICIAS_MOCK: Noticia[] = [
     publicadoEm: '2026-12-15T11:25:00-03:00',
     tempoRelativo: 'há 2 h 30 min',
     visualFallback: 'mercado',
+    relevancia: 84,
     tags: ['Carlos Vinícius', 'Centroavante', 'Mercado da Bola'],
   },
   {
@@ -139,6 +154,7 @@ const NOTICIAS_MOCK: Noticia[] = [
     publicadoEm: '2026-12-15T10:50:00-03:00',
     tempoRelativo: 'há 3 h',
     visualFallback: 'feminino',
+    relevancia: 82,
     tags: ['Feminino', 'Meninas da Colina', 'Série A1', 'Acesso'],
   },
   {
@@ -160,6 +176,7 @@ const NOTICIAS_MOCK: Noticia[] = [
     publicadoEm: '2026-12-15T10:12:00-03:00',
     tempoRelativo: 'há 3 h 40 min',
     visualFallback: 'mercado',
+    relevancia: 79,
     tags: ['Lucas Rodrigues', 'Meio-campo', 'Scout', 'Mercado da Bola'],
   },
   {
@@ -181,6 +198,7 @@ const NOTICIAS_MOCK: Noticia[] = [
     publicadoEm: '2026-12-15T09:30:00-03:00',
     tempoRelativo: 'há 4 h 25 min',
     visualFallback: 'mercado',
+    relevancia: 72,
     tags: ['Henry Mosquera', 'Atacante', 'Especulação', 'Mercado da Bola'],
   },
   {
@@ -202,6 +220,7 @@ const NOTICIAS_MOCK: Noticia[] = [
     publicadoEm: '2026-12-15T08:45:00-03:00',
     tempoRelativo: 'há 5 h',
     visualFallback: 'saf',
+    relevancia: 78,
     tags: ['SAF', 'Orçamento 2027', 'Bastidores', 'Finanças'],
   },
   {
@@ -223,6 +242,7 @@ const NOTICIAS_MOCK: Noticia[] = [
     publicadoEm: '2026-12-15T08:00:00-03:00',
     tempoRelativo: 'há 5 h 55 min',
     visualFallback: 'estadio',
+    relevancia: 86,
     tags: ['São Januário', 'Reforma', '47 mil lugares'],
   },
   {
@@ -244,6 +264,7 @@ const NOTICIAS_MOCK: Noticia[] = [
     tempoRelativo: 'há 6 h 35 min',
     visualFallback: 'video',
     duracaoVideo: '14:22',
+    relevancia: 75,
     tags: ['VascoTV', 'Bastidores', 'Vídeo', 'CT Moacyr Barbosa'],
   },
   {
@@ -265,6 +286,7 @@ const NOTICIAS_MOCK: Noticia[] = [
     publicadoEm: '2026-12-15T06:45:00-03:00',
     tempoRelativo: 'há 7 h',
     visualFallback: 'mercado',
+    relevancia: 68,
     tags: ['Europa', 'Base', 'Multa Rescisória', 'Especulação'],
   },
   {
@@ -286,6 +308,7 @@ const NOTICIAS_MOCK: Noticia[] = [
     tempoRelativo: 'há 7 h 45 min',
     visualFallback: 'video',
     duracaoVideo: '11:08',
+    relevancia: 74,
     tags: ['Análise Tática', 'Vídeo', 'Cuiabano', 'Setoristas'],
   },
   {
@@ -306,6 +329,7 @@ const NOTICIAS_MOCK: Noticia[] = [
     publicadoEm: '2026-12-15T05:30:00-03:00',
     tempoRelativo: 'há 8 h 25 min',
     visualFallback: 'estadio',
+    relevancia: 65,
     tags: ['Amistoso', 'Pré-temporada', 'Carioca 2027'],
   },
 ];
@@ -445,26 +469,123 @@ const VIDEOS_SETORISTAS_MOCK: VideoSetorista[] = [
   },
 ];
 
-/**
- * Camada de serviço isolada e pronta para migração ao Supabase.
- * Para conectar ao banco em produção, substitua o corpo de `fetchNoticias` por:
- *
- *   let query = supabase
- *     .from('noticias')
- *     .select('*')
- *     .order('publicadoEm', { ascending: false });
- *   if (params?.categoria && params.categoria !== 'Todas') {
- *     query = query.eq('categoria', params.categoria);
- *   }
- *   if (params?.apenasOficial) {
- *     query = query.in('status', ['Oficial', 'Apuração']);
- *   }
- *   const { data, error } = await query;
- */
-export async function fetchNoticias(
+function normalizarStatus(valor: string | null): VeracidadeStatus {
+  const texto = (valor ?? '').trim().toLowerCase();
+  if (texto === 'oficial') return 'Oficial';
+  if (texto === 'apuração' || texto === 'apuracao') return 'Apuração';
+  return 'Especulação';
+}
+
+function normalizarCategoria(
+  valor: string | null
+): Exclude<CategoriaNoticia, 'Todas'> {
+  const texto = (valor ?? '').trim().toLowerCase();
+  if (texto.includes('mercado')) return 'Mercado da Bola';
+  if (texto.includes('profissional') || texto.includes('futebol'))
+    return 'Futebol Profissional';
+  if (texto.includes('saf') || texto.includes('bastidor')) return 'Bastidores & SAF';
+  if (texto.includes('januário') || texto.includes('januario')) return 'São Januário';
+  if (texto.includes('base') || texto.includes('sub-')) return 'Base';
+  if (texto.includes('feminino')) return 'Feminino';
+  if (texto.includes('vídeo') || texto.includes('video')) return 'Vídeos';
+  return 'Futebol Profissional';
+}
+
+function normalizarTipoMidia(valor: string | null): TipoMidia {
+  const texto = (valor ?? '').trim().toLowerCase();
+  if (texto === 'vídeo' || texto === 'video') return 'Vídeo';
+  return 'Artigo';
+}
+
+function formatarTempoRelativo(publicadoEm: string | null): string {
+  if (!publicadoEm) return 'agora';
+  const data = new Date(publicadoEm);
+  if (Number.isNaN(data.getTime())) return 'recente';
+
+  const diffMs = Date.now() - data.getTime();
+  const diffMin = Math.max(0, Math.floor(diffMs / 60000));
+
+  if (diffMin < 2) return 'agora';
+  if (diffMin < 60) return `há ${diffMin} min`;
+
+  const diffHoras = Math.floor(diffMin / 60);
+  if (diffHoras < 24) return `há ${diffHoras} h`;
+
+  const diffDias = Math.floor(diffHoras / 24);
+  if (diffDias === 1) return 'ontem';
+  if (diffDias < 7) return `há ${diffDias} dias`;
+
+  return data.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+}
+
+function mapSupabaseRowToNoticia(row: NoticiaSupabaseRow): Noticia {
+  const categoria = normalizarCategoria(row.categoria);
+  const status = normalizarStatus(row.status);
+  const tipoMidia = normalizarTipoMidia(row.tipo_midia);
+  const resumoTexto =
+    row.resumo?.trim() || 'Confira os detalhes completos na fonte original.';
+  const fonteTexto = row.nome_fonte?.trim() || 'Redação';
+  const publicado = row.publicado_em ?? new Date().toISOString();
+
+  return {
+    id: String(row.id),
+    titulo: row.titulo_limpo,
+    resumo: resumoTexto,
+    conteudoCompleto: [resumoTexto],
+    categoria,
+    status,
+    tipoMidia,
+    fonte: fonteTexto,
+    urlFonte: row.url_fonte?.trim() || 'https://vasco.com.br/',
+    publicadoEm: publicado,
+    tempoRelativo: formatarTempoRelativo(publicado),
+    relevancia: typeof row.relevancia === 'number' ? row.relevancia : 0,
+    tags: [categoria, fonteTexto],
+  };
+}
+
+function atribuirDestaquesHero(noticias: Noticia[]): Noticia[] {
+  if (noticias.length === 0) return noticias;
+
+  // Ordena cópia por relevância (quando informada) preservando ordem recente no empate
+  const ordenadasParaHero = [...noticias].sort(
+    (a, b) => (b.relevancia ?? 0) - (a.relevancia ?? 0)
+  );
+
+  const principalId = ordenadasParaHero[0]?.id;
+  const sec1Id = ordenadasParaHero[1]?.id;
+  const sec2Id = ordenadasParaHero[2]?.id;
+
+  return noticias.map((item) => {
+    if (item.id === principalId) {
+      return {
+        ...item,
+        destaqueHero: 'principal',
+        imagemUrl: item.imagemUrl ?? HERO_PRINCIPAL_FALLBACK_IMG,
+      };
+    }
+    if (item.id === sec1Id) {
+      return {
+        ...item,
+        destaqueHero: 'secundaria-1',
+      };
+    }
+    if (item.id === sec2Id) {
+      return {
+        ...item,
+        destaqueHero: 'secundaria-2',
+        imagemUrl: item.imagemUrl ?? HERO_SECUNDARIA_FALLBACK_IMG,
+      };
+    }
+    return item;
+  });
+}
+
+export function filtrarNoticiasLocalmente(
+  noticias: Noticia[],
   params?: FiltrosNoticiasParams
-): Promise<Noticia[]> {
-  let resultado = [...NOTICIAS_MOCK];
+): Noticia[] {
+  let resultado = [...noticias];
 
   if (params?.apenasOficial) {
     resultado = resultado.filter(
@@ -494,11 +615,41 @@ export async function fetchNoticias(
     );
   }
 
-  return Promise.resolve(resultado);
+  return resultado;
 }
 
-export async function fetchAllNoticiasRaw(): Promise<Noticia[]> {
-  return Promise.resolve([...NOTICIAS_MOCK]);
+/**
+ * Busca notícias reais da tabela "noticias" no Supabase ordenadas por
+ * "publicado_em" decrescente (limite de 60 itens).
+ * Caso as variáveis VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY não estejam
+ * configuradas ou a tabela esteja vazia, retorna automaticamente os dados mockados.
+ */
+export async function fetchNoticias(
+  params?: FiltrosNoticiasParams
+): Promise<Noticia[]> {
+  let baseNoticias: Noticia[] = [...NOTICIAS_MOCK];
+
+  if (supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('noticias')
+        .select(
+          'id, titulo_limpo, resumo, url_fonte, nome_fonte, tipo_midia, categoria, status, relevancia, publicado_em'
+        )
+        .order('publicado_em', { ascending: false })
+        .limit(60);
+
+      if (!error && Array.isArray(data) && data.length > 0) {
+        const mapeadas = (data as NoticiaSupabaseRow[]).map(mapSupabaseRowToNoticia);
+        baseNoticias = atribuirDestaquesHero(mapeadas);
+      }
+    } catch {
+      // Fallback automático para dados mockados em caso de falha de rede/cliente
+      baseNoticias = [...NOTICIAS_MOCK];
+    }
+  }
+
+  return filtrarNoticiasLocalmente(baseNoticias, params);
 }
 
 export async function fetchMercadoBola(): Promise<ItemMercado[]> {

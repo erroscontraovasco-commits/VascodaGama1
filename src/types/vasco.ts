@@ -29,7 +29,21 @@ export interface Noticia {
   visualFallback?: 'estadio' | 'mercado' | 'base' | 'feminino' | 'saf' | 'video';
   autor?: string;
   duracaoVideo?: string;
+  relevancia?: number;
   tags: string[];
+}
+
+export interface NoticiaSupabaseRow {
+  id: string | number;
+  titulo_limpo: string;
+  resumo: string | null;
+  url_fonte: string | null;
+  nome_fonte: string | null;
+  tipo_midia: string | null;
+  categoria: string | null;
+  status: string | null;
+  relevancia: number | null;
+  publicado_em: string | null;
 }
 
 export type MercadoStatus =
